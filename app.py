@@ -52,12 +52,18 @@ def growgpt():
     message   = data.get("message", "")
     player    = data.get("player", {})
     lang      = data.get("lang", "fr")   # "fr" ou "en"
+    # "jardinier" (défaut, utilisé par Roblox) ou "general" (site perso)
+    mode      = data.get("mode", "jardinier")
 
     if not message.strip():
         return jsonify({"response": "..." , "status": "online"})
 
-    response = brain.respond(player_id, message, player, lang)
-    upgrader.log_interaction(player_id, message, response)
+    if mode == "general":
+        # Pas de log : l'auto-upgrade ne doit analyser que les questions de jardinage.
+        response = brain.respond_general(player_id, message)
+    else:
+        response = brain.respond(player_id, message, player, lang)
+        upgrader.log_interaction(player_id, message, response)
 
     return jsonify({
         "response": response,

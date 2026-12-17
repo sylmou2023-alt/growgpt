@@ -295,6 +295,9 @@ class GrowBrain:
         self.prices = prices
         self.quests = quests
         self.llm    = LLMClient()
+        # Historique du mode général, séparé de la mémoire des joueurs
+        # pour ne pas fausser les statistiques utilisées par l'auto-upgrade.
+        self._general_turns = {}
 
     def respond(self, player_id: str, message: str, player: dict, lang: str = "fr") -> str:
         # Détection auto de langue si pas précisée
@@ -333,6 +336,29 @@ class GrowBrain:
         self.memory.add_turn(player_id, message, response)
 
         return prefix + response
+
+    def respond_general(self, player_id: str, message: str) -> str:
+        """Mode général (site perso) : le modèle répond librement, sans rôle de jardinier."""
+        if not self.llm.enabled:
+            return "⚠️ Aucun modèle n'est configuré (LLM_API_KEY manquante) : le mode général a besoin d'un modèle."
+
+        turns = self._general_turns.setdefault(player_id, [])
+        messages = [{
+            "role": "system",
+            "content": "Tu es un assistant utile et précis. Réponds dans la langue de l'utilisateur.",
+        }]
+        for turn in turns[-3:]:
+            messages.append({"role": "user",      "content": turn["user"]})
+            messages.append({"role": "assistant", "content": turn["bot"]})
+        messages.append({"role": "user", "content": message})
+
+        response = self.llm.chat(messages, max_tokens=400)
+        if not response:
+            return "⚠️ Le modèle ne répond pas pour l'instant (serveur éteint, lent ou quota dépassé). Réessaie plus tard."
+
+        turns.append({"user": message, "bot": response})
+        del turns[:-10]
+        return response
 
     def _ask_llm(self, message: str, lang: str, player: dict,
                  hint: str, history: dict) -> str | None:
