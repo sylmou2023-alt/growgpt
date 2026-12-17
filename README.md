@@ -45,6 +45,7 @@ growgpt/
   "player_id": "123456",
   "message":   "quoi planter ?",
   "lang":      "fr",
+  "mode":      "jardinier",
   "player": {
     "name":   "Farmer",
     "level":  5,
@@ -53,6 +54,10 @@ growgpt/
   }
 }
 ```
+
+`mode` (facultatif) : `"jardinier"` par défaut (réponses du PNJ, utilisé par Roblox) ou
+`"general"` (le modèle répond librement, sans rôle de jardinier ; utilisé par le site de test).
+Le mode général a besoin d'un modèle configuré (`LLM_API_KEY`) et n'est pas enregistré pour l'auto-upgrade.
 
 ### `POST /update_prices` — Envoi des prix depuis Roblox
 ```json
